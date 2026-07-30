@@ -1,0 +1,48 @@
+{
+  "entities": {
+    "Analysis": {
+      "title": "Analysis",
+      "description": "Consulting analysis data containing answers and results.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "consultantId": { "type": "string" },
+        "consultantName": { "type": "string" },
+        "clientName": { "type": "string" },
+        "cnpj": { "type": "string" },
+        "sdrNotes": { "type": "string" },
+        "industry": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "status": { "type": "string", "enum": ["Draft", "Completed"] },
+        "activeModules": { "type": "array" },
+        "answers": { "type": "object" },
+        "aiSummary": { "type": "string" },
+        "recommendedProduct": { "type": "string" }
+      },
+      "required": ["id", "consultantId", "consultantName", "clientName", "sdrNotes", "industry", "createdAt", "status", "activeModules", "answers"]
+    },
+    "User": {
+      "title": "User",
+      "description": "User profile with role details.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["ADMIN", "CONSULTANT"] },
+        "avatar": { "type": "string" }
+      },
+      "required": ["uid", "name", "email", "role"]
+    }
+  },
+  "firestore": {
+    "analyses/{analysisId}": {
+      "schema": "Analysis",
+      "description": "Collection of all analysis reports and drafts."
+    },
+    "users/{userId}": {
+      "schema": "User",
+      "description": "Collection of user profiles and platform access roles."
+    }
+  }
+}

@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Catch-all Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+    
+    // Hardened Global Helpers
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+    
+    function incoming() { 
+      return request.resource.data; 
+    }
+    
+    function existing() { 
+      return resource.data; 
+    }
+    
+    function isSignedIn() { 
+      return request.auth != null; 
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    
+    // Checks if the user has an ADMIN profile document
+    function isAdmin() {
+      return isSignedIn() && 
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "ADMIN";
+    }
+    
+    // Validates profile documents
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'role']) &&
+             data.keys().size() <= 6 &&
+             data.uid is string && data.uid.size() <= 128 &&
+             data.name is string && data.name.size() <= 100 &&
+             data.email is string && data.email.size() <= 100 &&
+             data.role is string && (data.role == 'ADMIN' || data.role == 'CONSULTANT') &&
+             (!data.keys().hasAny(['avatar']) || (data.avatar is string && data.avatar.size() <= 1000));
+    }
+    
+    // Direct attribute validations
+    function isValidAnalysis(data) {
+      return data.keys().hasAll(['id', 'consultantId', 'consultantName', 'clientName', 'sdrNotes', 'industry', 'createdAt', 'status', 'activeModules', 'answers']) &&
+             data.id is string && data.id.size() <= 128 &&
+             data.consultantId is string && data.consultantId.size() <= 128 &&
+             data.consultantName is string && data.consultantName.size() <= 100 &&
+             data.clientName is string && data.clientName.size() <= 150 &&
+             data.sdrNotes is string && data.sdrNotes.size() <= 10000 &&
+             data.industry is string && data.industry.size() <= 100 &&
+             data.createdAt is string && data.createdAt.size() <= 100 &&
+             data.status is string && (data.status == 'Draft' || data.status == 'Completed') &&
+             data.activeModules is list &&
+             data.answers is map &&
+             (!data.keys().hasAny(['cnpj']) || (data.cnpj is string && data.cnpj.size() <= 50)) &&
+             (!data.keys().hasAny(['aiSummary']) || (data.aiSummary is string && data.aiSummary.size() <= 10000)) &&
+             (!data.keys().hasAny(['recommendedProduct']) || (data.recommendedProduct is string && data.recommendedProduct.size() <= 100));
+    }
+
+    // Collection: Users
+    match /users/{userId} {
+      allow read, write: if true;
+    }
+    
+    // Collection: Analyses
+    match /analyses/{analysisId} {
+      allow read: if true;
+      allow create, update: if isValidId(analysisId) && isValidAnalysis(incoming());
+      allow delete: if true;
+    }
+  }
+}
